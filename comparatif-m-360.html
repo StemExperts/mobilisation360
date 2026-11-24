@@ -119,7 +119,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
 .dual-bar-rows { display:flex; flex-direction:column; gap:14px; }
 .dual-bar-row .dbr-label { font-size:12.5px; color:var(--text); margin-bottom:6px; }
 .dbr-line { display:flex; align-items:center; gap:8px; margin-bottom:3px; }
-.dbr-tag { font-size:9px; font-weight:700; width:34px; flex-shrink:0; text-transform:uppercase; }
+.dbr-tag { font-size:9px; font-weight:700; width:54px; flex-shrink:0; text-transform:uppercase; }
 .dbr-tag.auto { color:var(--blue); }
 .dbr-tag.peer { color:var(--green); }
 .dbr-track { flex:1; height:7px; background:var(--cream-dark); border-radius:4px; overflow:hidden; }
@@ -129,6 +129,20 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
 .dbr-val { font-size:11px; font-weight:700; width:28px; text-align:right; flex-shrink:0; }
 .dbr-val.auto { color:var(--blue); }
 .dbr-val.peer { color:var(--green); }
+.dbr-tag.gauto { color:rgba(29,113,184,0.65); }
+.dbr-tag.gpeer { color:rgba(110,150,15,0.75); }
+.dbr-fill.gauto { background:rgba(29,113,184,0.35); }
+.dbr-fill.gpeer { background:rgba(149,193,31,0.45); }
+.dbr-val.gauto { color:rgba(29,113,184,0.75); font-weight:600; }
+.dbr-val.gpeer { color:rgba(110,150,15,0.85); font-weight:600; }
+.group-toggle { margin-top:14px; display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--text-soft); cursor:pointer; user-select:none; }
+.group-toggle input { accent-color:var(--navy); width:15px; height:15px; cursor:pointer; }
+.group-toggle .gt-count { font-weight:400; color:#999; }
+.kpi-group { margin-top:12px; padding-top:10px; border-top:1px dashed var(--cream-dark); font-size:11px; color:var(--text-soft); text-align:center; display:none; }
+.kpi-group b.ga { color:var(--blue); }
+.kpi-group b.gp { color:#6f9a0e; }
+.legend-dash { width:16px; height:0; border-top:2px dashed; }
+.grp-legend { display:none; }
 
 .footer { max-width:1100px; margin:0 auto; padding:16px 24px 40px; text-align:center; font-size:11px; color:#aaa; }
 </style>
@@ -202,6 +216,20 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
   </div>
 
   <div class="chart-card">
+    <div class="card-title"><div class="card-title-dot" style="background:var(--navy)"></div>Vue d'ensemble de la pharmacie — 5 dimensions</div>
+    <div class="legend-row">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Auto-évaluations — moyenne de la pharmacie</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Pairs — moyenne de la pharmacie</div>
+    </div>
+    <canvas id="psRadarChart" style="max-height:420px;"></canvas>
+    <div class="legend-row" style="margin-top:10px;gap:16px;font-size:11px;">
+      <div class="legend-item"><span class="legend-dot" style="background:#95c11f"></span> Élevé (≥ 9/10)</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#ffed00"></span> Moyen (5–8.9/10)</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#e53e3e"></span> Faible (&lt; 5/10)</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
     <div class="card-title"><div class="card-title-dot" style="background:#1d71b8"></div>Performance Supérieure — moyenne par question</div>
     <div class="dual-bar-rows" id="psBarsd1"></div>
   </div>
@@ -234,6 +262,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
     <h2 id="pName">—</h2>
     <div class="participant-sub" id="pSub"></div>
     <div class="status-badges" id="statusBadges"></div>
+    <label class="group-toggle"><input type="checkbox" id="groupToggle" checked onchange="rerenderCurrent()"> Comparer à la pharmacie au complet <span class="gt-count" id="groupToggleCount"></span></label>
   </div>
 
   <!-- Catégorie 1 : Manifestation de la mobilisation -->
@@ -248,6 +277,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
         <div class="kpi-vs"><div class="kpi-vs-line"></div><div class="kpi-vs-label">vs</div><div class="kpi-vs-line"></div></div>
         <div class="kpi-block peer"><div class="kpi-num" id="kpid1Peer">—</div><div class="kpi-sub" id="kpid1PeerLabel">Pairs</div></div>
       </div>
+      <div class="kpi-group" id="kpid1Group"></div>
     </div>
     <div class="kpi-card" style="border-color:#95c11f;">
       <div class="kpi-label">Investissement d'Énergies</div>
@@ -256,6 +286,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
         <div class="kpi-vs"><div class="kpi-vs-line"></div><div class="kpi-vs-label">vs</div><div class="kpi-vs-line"></div></div>
         <div class="kpi-block peer"><div class="kpi-num" id="kpid2Peer">—</div><div class="kpi-sub" id="kpid2PeerLabel">Pairs</div></div>
       </div>
+      <div class="kpi-group" id="kpid2Group"></div>
     </div>
   </div>
 
@@ -271,6 +302,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
         <div class="kpi-vs"><div class="kpi-vs-line"></div><div class="kpi-vs-label">vs</div><div class="kpi-vs-line"></div></div>
         <div class="kpi-block peer"><div class="kpi-num" id="kpid3Peer">—</div><div class="kpi-sub" id="kpid3PeerLabel">Pairs</div></div>
       </div>
+      <div class="kpi-group" id="kpid3Group"></div>
     </div>
     <div class="kpi-card" style="border-color:#002169;">
       <div class="kpi-label">Bases de l'Ancrage</div>
@@ -279,6 +311,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
         <div class="kpi-vs"><div class="kpi-vs-line"></div><div class="kpi-vs-label">vs</div><div class="kpi-vs-line"></div></div>
         <div class="kpi-block peer"><div class="kpi-num" id="kpid4Peer">—</div><div class="kpi-sub" id="kpid4PeerLabel">Pairs</div></div>
       </div>
+      <div class="kpi-group" id="kpid4Group"></div>
     </div>
     <div class="kpi-card" style="border-color:#0090ac;">
       <div class="kpi-label">Engagement Global</div>
@@ -287,6 +320,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
         <div class="kpi-vs"><div class="kpi-vs-line"></div><div class="kpi-vs-label">vs</div><div class="kpi-vs-line"></div></div>
         <div class="kpi-block peer"><div class="kpi-num" id="kpid5Peer">—</div><div class="kpi-sub" id="kpid5PeerLabel">Pairs</div></div>
       </div>
+      <div class="kpi-group" id="kpid5Group"></div>
     </div>
   </div>
 
@@ -298,6 +332,7 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
         <div class="kpi-vs"><div class="kpi-vs-line"></div><div class="kpi-vs-label">vs</div><div class="kpi-vs-line"></div></div>
         <div class="kpi-block peer"><div class="kpi-num" id="kpiGlobPeer">—</div><div class="kpi-sub" id="kpiGlobPeerLabel">Pairs</div></div>
       </div>
+      <div class="kpi-group" id="kpiGlobGroup"></div>
     </div>
   </div>
 
@@ -313,6 +348,8 @@ body { background: var(--cream); font-family: 'DM Sans', sans-serif; color: var(
     <div class="legend-row">
       <div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Auto-évaluation</div>
       <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Évaluation par les pairs (moyenne)</div>
+      <div class="legend-item grp-legend"><span class="legend-dash" style="border-color:rgba(29,113,184,0.6)"></span> Pharmacie — auto</div>
+      <div class="legend-item grp-legend"><span class="legend-dash" style="border-color:rgba(149,193,31,0.8)"></span> Pharmacie — pairs</div>
     </div>
     <canvas id="radarChart" style="max-height:420px;"></canvas>
     <div class="legend-row" style="margin-top:10px;gap:16px;font-size:11px;">
@@ -712,6 +749,24 @@ document.addEventListener('click', e => {
   if (wrap && !wrap.contains(e.target)) document.getElementById('searchDropdown').classList.remove('open');
 });
 
+// ── PHARMACIE AU COMPLET (auto-évaluations des membres + évaluations par les pairs de la pharmacie) ──
+function computeGroup(pharm) {
+  const a = autoRows.filter(r => (r[COL_AUTO.pharmacie] || '') === pharm).map(r => extractScores(r, COL_AUTO));
+  const p = peerRows.filter(r => (r[COL_PEER.pharmacie] || '') === pharm).map(r => extractScores(r, COL_PEER));
+  const autoFlat = a.length ? averageArrays(a) : null;
+  const peerFlat = p.length ? averageArrays(p) : null;
+  const autoGeoByDim = {}, peerGeoByDim = {};
+  DIM_DEFS.forEach(dim => {
+    autoGeoByDim[dim.key] = autoFlat ? geoMean(dimScores(autoFlat, dim)) : null;
+    peerGeoByDim[dim.key] = peerFlat ? geoMean(dimScores(peerFlat, dim)) : null;
+  });
+  return {
+    nAuto: a.length, nPeer: p.length, autoFlat, peerFlat, autoGeoByDim, peerGeoByDim,
+    autoGlob: autoFlat ? geoMean(autoFlat) : null,
+    peerGlob: peerFlat ? geoMean(peerFlat) : null,
+  };
+}
+
 // ── AFFICHAGE DU COMPARATIF ──
 function selectParticipant(key) {
   const person = masterList.find(p => p.key === key);
@@ -760,13 +815,28 @@ function renderComparatif(person) {
   const peerGlob = peerFlat ? geoMean(peerFlat) : null;
   setKPI('Glob', autoGlob, peerGlob, peerMatches.length);
 
-  renderRadar(autoGeoByDim, peerGeoByDim);
+  // Pharmacie au complet
+  const G = computeGroup(person.pharmacie);
+  const toggle = document.getElementById('groupToggle');
+  toggle.disabled = !person.pharmacie;
+  const showGroup = toggle.checked && !!person.pharmacie;
+  document.getElementById('groupToggleCount').textContent = person.pharmacie
+    ? `(${person.pharmacie} : ${G.nAuto} auto-évaluation${G.nAuto>1?'s':''} · ${G.nPeer} évaluation${G.nPeer>1?'s':''} par les pairs)`
+    : '(pharmacie inconnue)';
+  document.querySelectorAll('.grp-legend').forEach(el => el.style.display = showGroup ? 'flex' : 'none');
+  DIM_DEFS.forEach(dim => setGroupKPI(dim.key, G.autoGeoByDim[dim.key], G.peerGeoByDim[dim.key], showGroup));
+  setGroupKPI('Glob', G.autoGlob, G.peerGlob, showGroup);
+  const Gs = showGroup ? G : null;
+
+  renderRadar(autoGeoByDim, peerGeoByDim, Gs);
   renderZoneBadges(autoGlob, peerGlob);
-  renderCompBarChart(autoGeoByDim, peerGeoByDim, autoGlob, peerGlob);
+  renderCompBarChart(autoGeoByDim, peerGeoByDim, autoGlob, peerGlob, Gs);
   DIM_DEFS.forEach(dim => {
     renderDualBars('bars' + dim.key, dim.qLabels,
       autoFlat ? dimScores(autoFlat, dim) : null,
-      peerFlat ? dimScores(peerFlat, dim) : null);
+      peerFlat ? dimScores(peerFlat, dim) : null,
+      Gs && Gs.autoFlat ? dimScores(Gs.autoFlat, dim) : null,
+      Gs && Gs.peerFlat ? dimScores(Gs.peerFlat, dim) : null);
   });
 }
 
@@ -792,7 +862,7 @@ function renderZoneBadges(autoGlob, peerGlob) {
 }
 
 let compBarChartInst = null;
-function renderCompBarChart(autoGeoByDim, peerGeoByDim, autoGlob, peerGlob) {
+function renderCompBarChart(autoGeoByDim, peerGeoByDim, autoGlob, peerGlob, G) {
   const ctx = document.getElementById('compBarChart').getContext('2d');
   if (compBarChartInst) compBarChartInst.destroy();
   const labels = [...DIM_DEFS.map(d => d.label), 'Global'];
@@ -805,6 +875,10 @@ function renderCompBarChart(autoGeoByDim, peerGeoByDim, autoGlob, peerGlob) {
       datasets: [
         { label: 'Auto-évaluation', data: autoData, backgroundColor: 'rgba(29,113,184,0.85)', borderRadius: 5, borderSkipped: false },
         { label: 'Pairs', data: peerData, backgroundColor: 'rgba(149,193,31,0.85)', borderRadius: 5, borderSkipped: false },
+        ...(G ? [
+          { label: 'Pharmacie — auto', isGroup: true, data: [...DIM_DEFS.map(d => G.autoGeoByDim[d.key]), G.autoGlob].map(round1), backgroundColor: 'rgba(29,113,184,0.30)', borderRadius: 5, borderSkipped: false },
+          { label: 'Pharmacie — pairs', isGroup: true, data: [...DIM_DEFS.map(d => G.peerGeoByDim[d.key]), G.peerGlob].map(round1), backgroundColor: 'rgba(149,193,31,0.35)', borderRadius: 5, borderSkipped: false },
+        ] : []),
       ]
     },
     options: {
@@ -823,7 +897,7 @@ function renderCompBarChart(autoGeoByDim, peerGeoByDim, autoGlob, peerGlob) {
           c.font = 'bold 9px DM Sans'; c.textAlign = 'center'; c.textBaseline = 'bottom';
           ch.data.datasets.forEach((ds, di) => {
             ch.getDatasetMeta(di).data.forEach((bar, i) => {
-              const val = ds.data[i]; if (val === null || val === undefined) return;
+              const val = ds.data[i]; if (ds.isGroup || val === null || val === undefined) return;
               c.fillStyle = '#002169';
               c.fillText(val + '%', bar.x, bar.y - 4);
             });
@@ -841,28 +915,6 @@ function setKPI(prefix, autoVal, peerVal, peerCount) {
   if (lbl) lbl.textContent = peerCount ? `Pairs (n=${peerCount})` : 'Pairs';
 }
 
-function renderDualBars(containerId, labels, autoVals, peerVals) {
-  const el = document.getElementById(containerId);
-  el.innerHTML = labels.map((label, i) => {
-    const a = autoVals ? autoVals[i] : null;
-    const p = peerVals ? peerVals[i] : null;
-    const aPct = a !== null && a !== undefined ? (a/10*100) : 0;
-    const pPct = p !== null && p !== undefined ? (p/10*100) : 0;
-    return `<div class="dual-bar-row">
-      <div class="dbr-label">${label}</div>
-      <div class="dbr-line">
-        <span class="dbr-tag auto">Auto</span>
-        <div class="dbr-track"><div class="dbr-fill auto" style="width:${aPct}%"></div></div>
-        <span class="dbr-val auto">${a !== null && a !== undefined ? a.toFixed(1) : '—'}</span>
-      </div>
-      <div class="dbr-line">
-        <span class="dbr-tag peer">Pairs</span>
-        <div class="dbr-track"><div class="dbr-fill peer" style="width:${pPct}%"></div></div>
-        <span class="dbr-val peer">${p !== null && p !== undefined ? p.toFixed(1) : '—'}</span>
-      </div>
-    </div>`;
-  }).join('');
-}
 
 const radarZonePlugin = {
   id: 'radarZonesComparatif',
@@ -882,7 +934,7 @@ function pctTo30(pct) {
   return pct !== null && pct !== undefined ? Math.round(pct/100*30*10)/10 : null;
 }
 
-function renderRadar(autoGeoByDim, peerGeoByDim) {
+function renderRadar(autoGeoByDim, peerGeoByDim, G) {
   const labels = DIM_DEFS.map(d => d.label);
   const datasets = [];
   const autoVals = DIM_DEFS.map(d => pctTo30(autoGeoByDim[d.key]));
@@ -901,6 +953,8 @@ function renderRadar(autoGeoByDim, peerGeoByDim) {
       borderColor: '#95c11f', backgroundColor: 'rgba(149,193,31,0.15)', pointBackgroundColor: '#95c11f',
     });
   }
+  if (G && G.autoFlat) datasets.push(groupRadarDS('Pharmacie — auto', DIM_DEFS.map(d => pctTo30(G.autoGeoByDim[d.key])), 'auto'));
+  if (G && G.peerFlat) datasets.push(groupRadarDS('Pharmacie — pairs', DIM_DEFS.map(d => pctTo30(G.peerGeoByDim[d.key])), 'peer'));
   const ctx = document.getElementById('radarChart').getContext('2d');
   if (radarChartInst) radarChartInst.destroy();
   radarChartInst = new Chart(ctx, {
@@ -931,6 +985,32 @@ function renderSingleBars(containerId, labels, vals) {
   }).join('');
 }
 
+let psRadarChartInst = null;
+function renderPharmacyRadar(pharmGeoByDim) {
+  const G = computeGroup(currentPharmacieFilter());
+  const datasets = [];
+  if (pharmGeoByDim) datasets.push({
+    label: 'Pairs — pharmacie', data: DIM_DEFS.map(d => pctTo30(pharmGeoByDim[d.key])),
+    borderColor: '#95c11f', backgroundColor: 'rgba(149,193,31,0.18)', pointBackgroundColor: '#95c11f',
+  });
+  if (G.autoFlat) datasets.push({
+    label: 'Auto-évaluations — pharmacie', data: DIM_DEFS.map(d => pctTo30(G.autoGeoByDim[d.key])),
+    borderColor: '#1d71b8', backgroundColor: 'rgba(29,113,184,0.15)', pointBackgroundColor: '#1d71b8',
+  });
+  const ctx = document.getElementById('psRadarChart').getContext('2d');
+  if (psRadarChartInst) psRadarChartInst.destroy();
+  psRadarChartInst = new Chart(ctx, {
+    type: 'radar',
+    plugins: [radarZonePlugin],
+    data: { labels: DIM_DEFS.map(d => d.label), datasets },
+    options: {
+      responsive: true,
+      scales: { r: { min:0, max:30, ticks:{ stepSize:10, backdropColor:'transparent' }, pointLabels:{ font:{ size:10 } }, grid:{ color:'rgba(0,33,105,0.08)' }, angleLines:{ color:'rgba(0,33,105,0.1)' } } },
+      plugins: { legend: { display:false }, tooltip:{ callbacks:{ label: c => c.dataset.label + ' : ' + c.raw + ' / 30' } } },
+    },
+  });
+}
+
 function renderPharmacySummary(pharmacieName) {
   document.getElementById('psPharmName').textContent = pharmacieName;
 
@@ -943,6 +1023,7 @@ function renderPharmacySummary(pharmacieName) {
       document.getElementById('psKpi' + dim.key).textContent = '—';
       renderSingleBars('psBars' + dim.key, dim.qLabels, null);
     });
+    renderPharmacyRadar(null);
     return;
   }
 
@@ -952,12 +1033,61 @@ function renderPharmacySummary(pharmacieName) {
   const allFlat = rows.map(r => extractScores(r, COL_PEER));
   const avgFlat = averageArrays(allFlat);
 
+  const pharmGeoByDim = {};
   DIM_DEFS.forEach(dim => {
     const dimVals = dimScores(avgFlat, dim);
-    document.getElementById('psKpi' + dim.key).textContent = geoMean(dimVals) + '%';
+    pharmGeoByDim[dim.key] = geoMean(dimVals);
+    document.getElementById('psKpi' + dim.key).textContent = pharmGeoByDim[dim.key] + '%';
     renderSingleBars('psBars' + dim.key, dim.qLabels, dimVals);
   });
+  renderPharmacyRadar(pharmGeoByDim);
   document.getElementById('psKpiGlob').textContent = geoMean(avgFlat) + '%';
+}
+
+// ── COMPARAISON À LA PHARMACIE ──
+function fmtPct(v) { return v !== null && v !== undefined ? v + '%' : '—'; }
+function round1(v) { return v !== null && v !== undefined ? Math.round(v*10)/10 : null; }
+
+function setGroupKPI(prefix, gAuto, gPeer, show) {
+  const el = document.getElementById('kpi' + prefix + 'Group');
+  if (!el) return;
+  if (!show) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = `Pharmacie — <b class="ga">auto ${fmtPct(gAuto)}</b> · <b class="gp">pairs ${fmtPct(gPeer)}</b>`;
+}
+
+function rerenderCurrent() {
+  const p = masterList.find(x => x.key === currentSelectedKey);
+  if (p) renderComparatif(p);
+}
+
+function dbrLine(cls, tag, v) {
+  const pct = v !== null && v !== undefined ? (v/10*100) : 0;
+  return `<div class="dbr-line">
+        <span class="dbr-tag ${cls}">${tag}</span>
+        <div class="dbr-track"><div class="dbr-fill ${cls}" style="width:${pct}%"></div></div>
+        <span class="dbr-val ${cls}">${v !== null && v !== undefined ? v.toFixed(1) : '—'}</span>
+      </div>`;
+}
+
+function renderDualBars(containerId, labels, autoVals, peerVals, gAutoVals, gPeerVals) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = labels.map((label, i) => {
+    let html = `<div class="dual-bar-row"><div class="dbr-label">${label}</div>`;
+    html += dbrLine('auto', 'Auto', autoVals ? autoVals[i] : null);
+    html += dbrLine('peer', 'Pairs', peerVals ? peerVals[i] : null);
+    if (gAutoVals) html += dbrLine('gauto', 'Ph. auto', gAutoVals[i]);
+    if (gPeerVals) html += dbrLine('gpeer', 'Ph. pairs', gPeerVals[i]);
+    return html + '</div>';
+  }).join('');
+}
+
+const GROUP_DS_STYLE = {
+  auto: { borderColor:'rgba(29,113,184,0.6)',  pointBackgroundColor:'rgba(29,113,184,0.6)' },
+  peer: { borderColor:'rgba(149,193,31,0.85)', pointBackgroundColor:'rgba(149,193,31,0.85)' },
+};
+function groupRadarDS(label, data, kind) {
+  return { label, data, ...GROUP_DS_STYLE[kind], backgroundColor:'transparent', borderDash:[5,4], borderWidth:1.5, pointRadius:2 };
 }
 
 document.addEventListener('DOMContentLoaded', loadData);
