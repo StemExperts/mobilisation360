@@ -475,9 +475,11 @@ function params() {
     email:   p.get('E-mail')     || p.get('email')   || '',
     dept:    p.get('Département') || p.get('dept')   || '',
     pos:     p.get('Poste')      || p.get('pos')     || '',
-    company: p.get('Pharmacie')  || p.get('pharma') || p.get('company') || '',
+    company: p.get('cie') || p.get('Pharmacie')  || p.get('pharma') || p.get('company') || '',
     evalPrenom: p.get('prénom_évalué') || p.get('prenom_evalue') || p.get('eval_prenom') || p.get('Prénom (personne à évaluer)') || '',
     evalNom:    p.get('nom_évalué')    || p.get('nom_evalue')    || p.get('eval_nom')    || p.get('Nom (personne à évaluer)')    || '',
+    // Personne évaluée : liste déroulante (paramètre « evalue », format « Prénom Nom »)
+    evalName: (p.get('evalue') || p.get('évalué') || '').trim(),
     date:    p.get('Date du workshop') || p.get('date') || '',
     q1:  +p.get('q1')  || 0,
     q2:  +p.get('q2')  || 0,
@@ -523,7 +525,7 @@ function setBar(barId, pct, color) {
 window.addEventListener('DOMContentLoaded', () => {
   const p = params();
 
-  const evalName = [p.evalPrenom, p.evalNom].filter(Boolean).join(' ');
+  const evalName = p.evalName || [p.evalPrenom, p.evalNom].filter(Boolean).join(' ');
   setText('mainTitle', evalName ? `Évaluation de ${evalName}` : "Évaluation d'un gestionnaire");
 
   const infoLine = document.getElementById('participantLine');

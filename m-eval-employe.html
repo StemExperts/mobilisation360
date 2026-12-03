@@ -477,7 +477,7 @@ function params() {
     pos:     p.get('Poste')      || p.get('pos')     || '',
     company: p.get('cie') || p.get('Pharmacie')  || p.get('pharma') || p.get('company') || '',
     // Personne évaluée : liste déroulante unique (format « Prénom Nom »)
-    evalName: (p.get('employe') || p.get('employé') || p.get('Employé à évaluer') || '').trim(),
+    evalName: (p.get('evalue') || p.get('évalué') || p.get('employe') || p.get('employé') || '').trim(),
     date:    p.get('Date du workshop') || p.get('date') || '',
     q1:  +p.get('q1')  || 0,
     q2:  +p.get('q2')  || 0,
