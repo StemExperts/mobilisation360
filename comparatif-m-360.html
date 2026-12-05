@@ -355,7 +355,7 @@ const SOURCES = [
     colDefault:{ prenom:0, nom:1, email:2, tel:3, pharmacie:4, poste:5, dateAtelier:6, dept:7, q:range(8, 15) },
     names:[],
     target: (r, c) => (r[c.prenom]||'') + ' ' + (r[c.nom]||'') },
-  { id:'gest', label:'Pairs gestionnaires', short:'Pairs gest.', color:'#95c11f', txt:'#6f9a0e', rgb:'149,193,31',
+  { id:'gest', label:'Pairs gestionnaires', short:'Pairs gest.', color:'#8e3fb0', txt:'#7a2f9c', rgb:'142,63,176', // violet : bien visible sur les zones vert / jaune / rouge du radar
     url:'https://sheet.zohopublic.com/sheet/published/2h8dn0b1845691caa4a778c44ca9f01c46ea5?download=csv&sheetname=Feuille1',
     file:'Évaluation des gestionnaires par les gestionnaires',
     colDefault:{ prenom:0, nom:1, email:2, tel:3, pharmacie:4, prenomCible:5, nomCible:6, poste:7, dateAtelier:8, dept:9, cible:-1, q:range(10, 15) },
@@ -495,7 +495,7 @@ function ingest(s, text) {
   rows[s.id] = all.filter(r => rowHasValidScores(r, s.col));
 }
 function rowHasValidScores(row, colDef) {
-  return colDef.q.every(i => row[i] !== undefined && row[i] !== '' && !isNaN(parseFloat(row[i])));
+  return colDef.q.every(i => row[i] !== undefined && row[i] !== '' && parseFloat(row[i]) >= 1 && parseFloat(row[i]) <= 10); // notes de 1 à 10 seulement
 }
 function extractScores(row, colDef) {
   return colDef.q.map(i => num(row[i]));
@@ -545,6 +545,8 @@ const loaded = {}; // id de source → nom du fichier chargé
 function detectSource(header) {
   const H = header.map(hkey);
   const has = t => H.includes(hkey(t));
+  // Le fichier doit contenir les 15 questions de l'Indice de mobilisation 360 (sinon : mauvais sondage)
+  if (header.filter(t => QUESTION_RE.test(t) && !t.includes('[')).length < 15) return null;
   if (!H.some(x => x.includes('travail de qualite'))) return null; // pas un sondage de mobilisation
   if (has('Collègue à évaluer')) return 'coll';
   if (has('Employé à évaluer')) return 'empl';
@@ -899,7 +901,9 @@ const radarZonePlugin = {
 // Score géométrique (%) de chaque dimension ramené sur 30 (3 questions × 10)
 function dimTo30(s) { return DIM_DEFS.map(d => { const g = geoOf(s, d.key); return g === null ? null : Math.round(g * 0.3 * 10) / 10; }); }
 function renderRadar(series) {
-  const shown = series.filter(s => s.q);
+  let shown = series.filter(s => s.q);
+  // Lignes pointillées « Entreprise » : seulement quand une seule source est affichée (sinon trop chargé)
+  if (shown.filter(s => !s.group).length > 1) shown = shown.filter(s => !s.group);
   document.getElementById('radarLegend').innerHTML = shown.map(s => s.group
     ? `<div class="legend-item"><span class="legend-dash" style="border-color:rgba(${s.rgb},0.75)"></span> ${esc(s.label)}</div>`
     : `<div class="legend-item"><span class="legend-dot" style="background:${s.color}"></span> ${esc(s.label)}${s.n > 1 ? ` (moyenne de ${s.n} évaluations)` : ''}</div>`
